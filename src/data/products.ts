@@ -1,6 +1,6 @@
 import { Product } from '../types';
 
-export const PRODUCTS_DATA_VERSION = '20261103_v3_all_branded_photos';
+export const PRODUCTS_DATA_VERSION = '20261103_v4_active_contacts';
 
 export const productsData: Product[] = [
   // বর্তমানে অর্ডার করা যাবে
@@ -245,7 +245,7 @@ export const productsData: Product[] = [
 ];
 
 // Global toggle for client contact & order actions (Set to true when client payment is settled)
-export const IS_CONTACT_ACTIVE = false;
+export const IS_CONTACT_ACTIVE = true;
 
 export const BRAND_INFO = {
   name: 'MeZuMir',
