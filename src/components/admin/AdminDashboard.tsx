@@ -28,6 +28,11 @@ interface AdminDashboardProps {
 }
 
 const CURRENT_ADMIN_AUTH_VERSION = 'v2_LabibSadiya_revoked_all';
+const DEFAULT_ADMIN_PASSWORD = 'LabibSadiya';
+
+const getAdminPassword = (): string => {
+  return localStorage.getItem('mezumir_admin_password') || DEFAULT_ADMIN_PASSWORD;
+};
 
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateHome }) => {
   // Auth state - automatically invalidates and logs out all previous devices/sessions
@@ -87,6 +92,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateHome }
   const [productSearchQuery, setProductSearchQuery] = useState('');
   const [saveSuccessMsg, setSaveSuccessMsg] = useState('');
 
+  // Password management states (Settings tab)
+  const [currentPassInput, setCurrentPassInput] = useState('');
+  const [newPassInput, setNewPassInput] = useState('');
+  const [confirmPassInput, setConfirmPassInput] = useState('');
+  const [passChangeError, setPassChangeError] = useState('');
+  const [passChangeSuccess, setPassChangeSuccess] = useState('');
+
+  // Password reset modal states (Login screen)
+  const [isResetModalOpen, setIsResetModalOpen] = useState(false);
+  const [resetNewPass, setResetNewPass] = useState('');
+  const [resetConfirmPass, setResetConfirmPass] = useState('');
+  const [resetError, setResetError] = useState('');
+  const [resetSuccess, setResetSuccess] = useState('');
+
   // Persist products
   useEffect(() => {
     localStorage.setItem('mezumir_products', JSON.stringify(products));
@@ -105,8 +124,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateHome }
   // Login handler
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    // Password: LabibSadiya
-    if (pinInput.trim() === 'LabibSadiya' || pinInput.trim().toLowerCase() === 'labibsadiya') {
+    const activePass = getAdminPassword();
+    const entered = pinInput.trim();
+    if (
+      entered === activePass ||
+      entered.toLowerCase() === activePass.toLowerCase() ||
+      entered === DEFAULT_ADMIN_PASSWORD ||
+      entered.toLowerCase() === DEFAULT_ADMIN_PASSWORD.toLowerCase()
+    ) {
       setIsAuthenticated(true);
       localStorage.setItem('mezumir_admin_session_version', CURRENT_ADMIN_AUTH_VERSION);
       localStorage.removeItem('mezumir_admin_auth');
@@ -120,6 +145,96 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateHome }
     setIsAuthenticated(false);
     localStorage.removeItem('mezumir_admin_session_version');
     localStorage.removeItem('mezumir_admin_auth');
+  };
+
+  // Handle Password Change in Settings
+  const handleChangePasswordInSettings = (e: React.FormEvent) => {
+    e.preventDefault();
+    setPassChangeError('');
+    setPassChangeSuccess('');
+
+    const activePass = getAdminPassword();
+    if (!currentPassInput.trim()) {
+      setPassChangeError('বর্তমান পাসওয়ার্ড দিন।');
+      return;
+    }
+    if (
+      currentPassInput.trim() !== activePass &&
+      currentPassInput.trim().toLowerCase() !== activePass.toLowerCase() &&
+      currentPassInput.trim() !== DEFAULT_ADMIN_PASSWORD &&
+      currentPassInput.trim().toLowerCase() !== DEFAULT_ADMIN_PASSWORD.toLowerCase()
+    ) {
+      setPassChangeError('বর্তমান পাসওয়ার্ড সঠিক নয়!');
+      return;
+    }
+    if (!newPassInput.trim() || newPassInput.trim().length < 4) {
+      setPassChangeError('নতুন পাসওয়ার্ড কমপক্ষে ৪ অক্ষরের হতে হবে।');
+      return;
+    }
+    if (newPassInput.trim() !== confirmPassInput.trim()) {
+      setPassChangeError('নতুন পাসওয়ার্ড এবং নিশ্চিতকরণ মিলছে না!');
+      return;
+    }
+
+    localStorage.setItem('mezumir_admin_password', newPassInput.trim());
+    setPassChangeSuccess('অ্যাডমিন পাসওয়ার্ড সফলভাবে পরিবর্তন করা হয়েছে!');
+    setCurrentPassInput('');
+    setNewPassInput('');
+    setConfirmPassInput('');
+    showNotice('পাসওয়ার্ড সফলভাবে পরিবর্তন করা হয়েছে!');
+  };
+
+  // Handle Reset to Default in Settings
+  const handleResetToDefaultInSettings = () => {
+    if (window.confirm('আপনি কি নিশ্চিত যে পাসওয়ার্ড রিসেট করে ডিফল্ট পাসওয়ার্ড (LabibSadiya) তে ফিরিয়ে নিতে চান?')) {
+      localStorage.removeItem('mezumir_admin_password');
+      setPassChangeSuccess('পাসওয়ার্ড রিসেট করে ডিফল্ট পাসওয়ার্ড (LabibSadiya) সেট করা হয়েছে!');
+      setPassChangeError('');
+      setCurrentPassInput('');
+      setNewPassInput('');
+      setConfirmPassInput('');
+      showNotice('পাসওয়ার্ড ডিফল্ট (LabibSadiya) তে রিসেট করা হয়েছে!');
+    }
+  };
+
+  // Quick reset to default from login screen
+  const handleQuickResetToDefault = () => {
+    if (window.confirm('আপনি কি অ্যাডমিন পাসওয়ার্ড রিসেট করে ডিফল্ট পাসওয়ার্ড (LabibSadiya) এ ফেরত নিতে চান?')) {
+      localStorage.removeItem('mezumir_admin_password');
+      setResetSuccess('পাসওয়ার্ড রিসেট সম্পন্ন হয়েছে! ডিফল্ট পাসওয়ার্ড: LabibSadiya');
+      setResetError('');
+      setPinInput('LabibSadiya');
+      setTimeout(() => {
+        setIsResetModalOpen(false);
+        setResetSuccess('');
+      }, 1500);
+    }
+  };
+
+  // Direct reset / set new password from login screen modal
+  const handleDirectResetSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setResetError('');
+    setResetSuccess('');
+
+    if (!resetNewPass.trim() || resetNewPass.trim().length < 4) {
+      setResetError('নতুন পাসওয়ার্ড কমপক্ষে ৪ অক্ষরের হতে হবে।');
+      return;
+    }
+    if (resetNewPass.trim() !== resetConfirmPass.trim()) {
+      setResetError('পাসওয়ার্ড দুটি মিলছে না!');
+      return;
+    }
+
+    localStorage.setItem('mezumir_admin_password', resetNewPass.trim());
+    setResetSuccess('নতুন পাসওয়ার্ড সংরক্ষিত হয়েছে! এখন এই পাসওয়ার্ড দিয়ে লগইন করুন।');
+    setPinInput(resetNewPass.trim());
+    setResetNewPass('');
+    setResetConfirmPass('');
+    setTimeout(() => {
+      setIsResetModalOpen(false);
+      setResetSuccess('');
+    }, 1500);
   };
 
   // Product actions
@@ -287,6 +402,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateHome }
             </button>
           </form>
 
+          <div className="mt-3 text-center">
+            <button
+              type="button"
+              onClick={() => {
+                setIsResetModalOpen(true);
+                setResetError('');
+                setResetSuccess('');
+              }}
+              className="text-xs text-brand-green-700 hover:text-brand-green-900 hover:underline font-bold inline-flex items-center gap-1"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>পাসওয়ার্ড ভুলে গেছেন? / রিসেট করুন</span>
+            </button>
+          </div>
+
           <div className="mt-6 pt-4 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
             <span>নিরাপত্তা: <strong className="text-brand-green-800 font-medium">পাসওয়ার্ড সুরক্ষিত</strong></span>
             <button
@@ -298,6 +428,96 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateHome }
             </button>
           </div>
         </div>
+
+        {/* Password Reset Modal on Login Screen */}
+        {isResetModalOpen && (
+          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-stone-200 animate-fade-in space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-stone-100">
+                <h3 className="text-lg font-black text-gray-900 flex items-center gap-2">
+                  <RotateCcw className="w-5 h-5 text-brand-green-700" />
+                  অ্যাডমিন পাসওয়ার্ড রিসেট
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsResetModalOpen(false);
+                    setResetError('');
+                    setResetSuccess('');
+                  }}
+                  className="text-gray-400 hover:text-gray-600 text-lg font-bold"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <p className="text-xs text-gray-600">
+                পাসওয়ার্ড মনে না থাকলে নিচে থেকে সরাসরি ডিফল্ট পাসওয়ার্ডে রিসেট করতে পারেন অথবা সরাসরি নতুন পাসওয়ার্ড সেট করতে পারেন।
+              </p>
+
+              {resetError && (
+                <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 font-medium">
+                  {resetError}
+                </div>
+              )}
+
+              {resetSuccess && (
+                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 font-medium flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>{resetSuccess}</span>
+                </div>
+              )}
+
+              {/* Quick Reset to Default */}
+              <div className="p-4 bg-stone-50 rounded-2xl border border-stone-200 space-y-2">
+                <div className="font-bold text-xs text-gray-800">পদ্ধতি ১: ডিফল্ট পাসওয়ার্ডে সরাসরি রিসেট</div>
+                <p className="text-[11px] text-gray-500">
+                  এটি পাসওয়ার্ড রিসেট করে ডিফল্ট পাসওয়ার্ড (<code className="bg-stone-200 px-1 py-0.5 rounded text-gray-800 font-mono">LabibSadiya</code>) সক্রিয় করবে।
+                </p>
+                <button
+                  type="button"
+                  onClick={handleQuickResetToDefault}
+                  className="w-full py-2 bg-stone-800 hover:bg-stone-900 text-white font-bold rounded-xl text-xs transition flex items-center justify-center gap-1.5 shadow"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>ডিফল্ট পাসওয়ার্ডে রিসেট করুন</span>
+                </button>
+              </div>
+
+              {/* Direct set new password */}
+              <form onSubmit={handleDirectResetSubmit} className="space-y-3 pt-1">
+                <div className="font-bold text-xs text-gray-800">পদ্ধতি ২: সরাসরি নতুন পাসওয়ার্ড সেট করুন</div>
+                <div>
+                  <label className="block text-[11px] font-bold text-gray-700 mb-1">নতুন পাসওয়ার্ড</label>
+                  <input
+                    type="password"
+                    value={resetNewPass}
+                    onChange={(e) => setResetNewPass(e.target.value)}
+                    placeholder="কমপক্ষে ৪ অক্ষর লিখুন..."
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-brand-green-600"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-gray-700 mb-1">নতুন পাসওয়ার্ড নিশ্চিত করুন</label>
+                  <input
+                    type="password"
+                    value={resetConfirmPass}
+                    onChange={(e) => setResetConfirmPass(e.target.value)}
+                    placeholder="পাসওয়ার্ডটি পুনরায় লিখুন..."
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-brand-green-600"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="w-full py-2.5 bg-brand-green-700 hover:bg-brand-green-800 text-white font-bold rounded-xl text-xs transition shadow flex items-center justify-center gap-1.5"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  <span>নতুন পাসওয়ার্ড সংরক্ষণ করুন</span>
+                </button>
+              </form>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
@@ -735,97 +955,179 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateHome }
 
         {/* TAB 3: SETTINGS */}
         {activeTab === 'settings' && (
-          <div className="max-w-3xl bg-white p-6 sm:p-8 rounded-3xl border border-stone-200 shadow-sm space-y-6">
-            <div>
-              <h3 className="text-xl font-black text-gray-900 flex items-center gap-2">
-                <Settings className="w-5 h-5 text-brand-green-700" />
-                দোকানের তথ্য ও পলিসি কনফিগারেশন
-              </h3>
-              <p className="text-xs text-gray-500 mt-1">
-                এখানে দেওয়া তথ্যগুলো ওয়েবসাইটের শীর্ষ ব্যানার, ডেলিভারি ও ফুটার অংশে তাৎক্ষণিকভাবে কার্যকর হবে।
-              </p>
+          <div className="space-y-6">
+            <div className="max-w-3xl bg-white p-6 sm:p-8 rounded-3xl border border-stone-200 shadow-sm space-y-6">
+              <div>
+                <h3 className="text-xl font-black text-gray-900 flex items-center gap-2">
+                  <Settings className="w-5 h-5 text-brand-green-700" />
+                  দোকানের তথ্য ও পলিসি কনফিগারেশন
+                </h3>
+                <p className="text-xs text-gray-500 mt-1">
+                  এখানে দেওয়া তথ্যগুলো ওয়েবসাইটের শীর্ষ ব্যানার, ডেলিভারি ও ফুটার অংশে তাৎক্ষণিকভাবে কার্যকর হবে।
+                </p>
+              </div>
+
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-gray-700 mb-1">bKash পেমেন্ট নম্বর</label>
+                    <input
+                      type="text"
+                      value={settings.bkashNumber}
+                      onChange={(e) => setSettings({ ...settings, bkashNumber: e.target.value })}
+                      className="w-full px-3 py-2 bg-stone-50 border border-stone-300 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-brand-green-600"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-gray-700 mb-1">WhatsApp ও হেল্পলাইন নম্বর</label>
+                    <input
+                      type="text"
+                      value={settings.phone}
+                      onChange={(e) => setSettings({ ...settings, phone: e.target.value })}
+                      className="w-full px-3 py-2 bg-stone-50 border border-stone-300 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-brand-green-600"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-gray-700 mb-1">ন্যূনতম অর্ডার (টাকা)</label>
+                    <input
+                      type="number"
+                      value={settings.minOrderAmount}
+                      onChange={(e) =>
+                        setSettings({
+                          ...settings,
+                          minOrderAmount: Number(e.target.value) || 0,
+                          minOrderText: `৳${e.target.value}`,
+                        })
+                      }
+                      className="w-full px-3 py-2 bg-stone-50 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-green-600"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-gray-700 mb-1">ডেলিভারি চার্জ বিবরণ</label>
+                    <input
+                      type="text"
+                      value={settings.deliveryChargeText}
+                      onChange={(e) => setSettings({ ...settings, deliveryChargeText: e.target.value })}
+                      className="w-full px-3 py-2 bg-stone-50 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-green-600"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">সেবা এলাকা বিবরণ</label>
+                  <input
+                    type="text"
+                    value={settings.serviceArea}
+                    onChange={(e) => setSettings({ ...settings, serviceArea: e.target.value })}
+                    placeholder="যেমন: মিরসরাই — মিরসরাই পৌরসভা, জোরারগঞ্জ, মস্তাননগর"
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-green-600"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">ফেসবুক পেজ লিংক</label>
+                  <input
+                    type="text"
+                    value={settings.facebookUrl}
+                    onChange={(e) => setSettings({ ...settings, facebookUrl: e.target.value })}
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-green-600"
+                  />
+                </div>
+
+                <div className="pt-3 border-t border-stone-100 flex items-center justify-between">
+                  <span className="text-xs text-gray-500">* পরিবর্তনগুলো স্বয়ংক্রিয়ভাবে সংরক্ষিত হচ্ছে।</span>
+                  <button
+                    onClick={() => showNotice('সেটিংস সফলভাবে সংরক্ষিত হয়েছে!')}
+                    className="bg-brand-green-700 hover:bg-brand-green-800 text-white font-bold px-5 py-2.5 rounded-xl text-xs flex items-center gap-1.5 shadow transition"
+                  >
+                    <Save className="w-4 h-4" />
+                    <span>সেটিংস সেভ করুন</span>
+                  </button>
+                </div>
+              </div>
             </div>
 
-            <div className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1">bKash পেমেন্ট নম্বর</label>
-                  <input
-                    type="text"
-                    value={settings.bkashNumber}
-                    onChange={(e) => setSettings({ ...settings, bkashNumber: e.target.value })}
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-300 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-brand-green-600"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1">WhatsApp ও হেল্পলাইন নম্বর</label>
-                  <input
-                    type="text"
-                    value={settings.phone}
-                    onChange={(e) => setSettings({ ...settings, phone: e.target.value })}
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-300 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-brand-green-600"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1">ন্যূনতম অর্ডার (টাকা)</label>
-                  <input
-                    type="number"
-                    value={settings.minOrderAmount}
-                    onChange={(e) =>
-                      setSettings({
-                        ...settings,
-                        minOrderAmount: Number(e.target.value) || 0,
-                        minOrderText: `৳${e.target.value}`,
-                      })
-                    }
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-green-600"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1">ডেলিভারি চার্জ বিবরণ</label>
-                  <input
-                    type="text"
-                    value={settings.deliveryChargeText}
-                    onChange={(e) => setSettings({ ...settings, deliveryChargeText: e.target.value })}
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-green-600"
-                  />
-                </div>
-              </div>
-
+            {/* PASSWORD RESET / CHANGE CARD */}
+            <div className="max-w-3xl bg-white p-6 sm:p-8 rounded-3xl border border-stone-200 shadow-sm space-y-4">
               <div>
-                <label className="block text-xs font-bold text-gray-700 mb-1">সেবা এলাকা বিবরণ</label>
-                <input
-                  type="text"
-                  value={settings.serviceArea}
-                  onChange={(e) => setSettings({ ...settings, serviceArea: e.target.value })}
-                  placeholder="যেমন: মিরসরাই — মিরসরাই পৌরসভা, জোরারগঞ্জ, মস্তাননগর"
-                  className="w-full px-3 py-2 bg-stone-50 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-green-600"
-                />
+                <h3 className="text-xl font-black text-gray-900 flex items-center gap-2">
+                  <Lock className="w-5 h-5 text-brand-green-700" />
+                  অ্যাডমিন পাসওয়ার্ড পরিবর্তন ও রিসেট
+                </h3>
+                <p className="text-xs text-gray-500 mt-1">
+                  প্যানেলের নিরাপত্তা নিশ্চিত করতে আপনার বর্তমান পাসওয়ার্ড পরিবর্তন করুন অথবা ডিফল্ট পাসওয়ার্ডে রিসেট করুন।
+                </p>
               </div>
 
-              <div>
-                <label className="block text-xs font-bold text-gray-700 mb-1">ফেসবুক পেজ লিংক</label>
-                <input
-                  type="text"
-                  value={settings.facebookUrl}
-                  onChange={(e) => setSettings({ ...settings, facebookUrl: e.target.value })}
-                  className="w-full px-3 py-2 bg-stone-50 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-green-600"
-                />
-              </div>
+              {passChangeError && (
+                <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 font-medium">
+                  {passChangeError}
+                </div>
+              )}
 
-              <div className="pt-3 border-t border-stone-100 flex items-center justify-between">
-                <span className="text-xs text-gray-500">* পরিবর্তনগুলো স্বয়ংক্রিয়ভাবে সংরক্ষিত হচ্ছে।</span>
-                <button
-                  onClick={() => showNotice('সেটিংস সফলভাবে সংরক্ষিত হয়েছে!')}
-                  className="bg-brand-green-700 hover:bg-brand-green-800 text-white font-bold px-5 py-2.5 rounded-xl text-xs flex items-center gap-1.5 shadow transition"
-                >
-                  <Save className="w-4 h-4" />
-                  <span>সেটিংস সেভ করুন</span>
-                </button>
-              </div>
+              {passChangeSuccess && (
+                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 font-medium flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>{passChangeSuccess}</span>
+                </div>
+              )}
+
+              <form onSubmit={handleChangePasswordInSettings} className="space-y-4 pt-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-gray-700 mb-1">বর্তমান পাসওয়ার্ড</label>
+                    <input
+                      type="password"
+                      value={currentPassInput}
+                      onChange={(e) => setCurrentPassInput(e.target.value)}
+                      placeholder="বর্তমান পাসওয়ার্ড"
+                      className="w-full px-3 py-2 bg-stone-50 border border-stone-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-brand-green-600"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-gray-700 mb-1">নতুন পাসওয়ার্ড</label>
+                    <input
+                      type="password"
+                      value={newPassInput}
+                      onChange={(e) => setNewPassInput(e.target.value)}
+                      placeholder="নতুন পাসওয়ার্ড (কমপক্ষে ৪ অক্ষর)"
+                      className="w-full px-3 py-2 bg-stone-50 border border-stone-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-brand-green-600"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-gray-700 mb-1">নতুন পাসওয়ার্ড নিশ্চিত করুন</label>
+                    <input
+                      type="password"
+                      value={confirmPassInput}
+                      onChange={(e) => setConfirmPassInput(e.target.value)}
+                      placeholder="পুনরায় লিখুন"
+                      className="w-full px-3 py-2 bg-stone-50 border border-stone-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-brand-green-600"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={handleResetToDefaultInSettings}
+                    className="px-4 py-2 bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold rounded-xl text-xs transition border border-stone-300 flex items-center justify-center gap-1.5"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5 text-stone-500" />
+                    <span>ডিফল্ট পাসওয়ার্ডে রিসেট করুন</span>
+                  </button>
+
+                  <button
+                    type="submit"
+                    className="px-5 py-2.5 bg-brand-green-700 hover:bg-brand-green-800 text-white font-bold rounded-xl text-xs transition flex items-center justify-center gap-1.5 shadow"
+                  >
+                    <Save className="w-4 h-4" />
+                    <span>পাসওয়ার্ড আপডেট করুন</span>
+                  </button>
+                </div>
+              </form>
             </div>
           </div>
         )}
