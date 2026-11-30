@@ -18,7 +18,9 @@ import {
   Lock,
   ArrowLeft,
   Save,
-  RotateCcw
+  RotateCcw,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 import { Product, RecordedOrder, OrderStatus, ProductCategory } from '../../types';
 import { productsData as defaultProductsData, BRAND_INFO as defaultBrandInfo, PRODUCTS_DATA_VERSION } from '../../data/products';
@@ -44,6 +46,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateHome }
   });
   const [pinInput, setPinInput] = useState('');
   const [pinError, setPinError] = useState('');
+  const [showPin, setShowPin] = useState(false);
+  const [showResetPass, setShowResetPass] = useState(false);
+  const [showSettingsPass, setShowSettingsPass] = useState(false);
 
   // Active Tab
   const [activeTab, setActiveTab] = useState<'orders' | 'products' | 'settings' | 'checklist'>('orders');
@@ -383,13 +388,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateHome }
               <div className="relative">
                 <Lock className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
-                  type="password"
+                  type={showPin ? 'text' : 'password'}
                   value={pinInput}
                   onChange={(e) => setPinInput(e.target.value)}
                   placeholder="পাসওয়ার্ড লিখুন..."
-                  className="w-full pl-9 pr-3 py-2.5 bg-stone-50 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-green-600"
+                  className="w-full pl-9 pr-10 py-2.5 bg-stone-50 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-green-600"
                   autoFocus
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPin(!showPin)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 transition p-0.5"
+                  title={showPin ? 'পাসওয়ার্ড লুকান' : 'পাসওয়ার্ড দেখুন'}
+                >
+                  {showPin ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
               </div>
               {pinError && <p className="text-xs text-red-600 mt-1 font-medium">{pinError}</p>}
             </div>
@@ -488,24 +501,38 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateHome }
               <form onSubmit={handleDirectResetSubmit} className="space-y-3 pt-1">
                 <div className="font-bold text-xs text-gray-800">পদ্ধতি ২: সরাসরি নতুন পাসওয়ার্ড সেট করুন</div>
                 <div>
-                  <label className="block text-[11px] font-bold text-gray-700 mb-1">নতুন পাসওয়ার্ড</label>
-                  <input
-                    type="password"
-                    value={resetNewPass}
-                    onChange={(e) => setResetNewPass(e.target.value)}
-                    placeholder="কমপক্ষে ৪ অক্ষর লিখুন..."
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-brand-green-600"
-                  />
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-[11px] font-bold text-gray-700">নতুন পাসওয়ার্ড</label>
+                    <button
+                      type="button"
+                      onClick={() => setShowResetPass(!showResetPass)}
+                      className="text-[10px] text-brand-green-700 hover:underline font-bold inline-flex items-center gap-1"
+                    >
+                      {showResetPass ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                      <span>{showResetPass ? 'পাসওয়ার্ড লুকান' : 'পাসওয়ার্ড দেখুন'}</span>
+                    </button>
+                  </div>
+                  <div className="relative">
+                    <input
+                      type={showResetPass ? 'text' : 'password'}
+                      value={resetNewPass}
+                      onChange={(e) => setResetNewPass(e.target.value)}
+                      placeholder="কমপক্ষে ৪ অক্ষর লিখুন..."
+                      className="w-full px-3 py-2 bg-stone-50 border border-stone-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-brand-green-600"
+                    />
+                  </div>
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-gray-700 mb-1">নতুন পাসওয়ার্ড নিশ্চিত করুন</label>
-                  <input
-                    type="password"
-                    value={resetConfirmPass}
-                    onChange={(e) => setResetConfirmPass(e.target.value)}
-                    placeholder="পাসওয়ার্ডটি পুনরায় লিখুন..."
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-brand-green-600"
-                  />
+                  <div className="relative">
+                    <input
+                      type={showResetPass ? 'text' : 'password'}
+                      value={resetConfirmPass}
+                      onChange={(e) => setResetConfirmPass(e.target.value)}
+                      placeholder="পাসওয়ার্ডটি পুনরায় লিখুন..."
+                      className="w-full px-3 py-2 bg-stone-50 border border-stone-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-brand-green-600"
+                    />
+                  </div>
                 </div>
                 <button
                   type="submit"
@@ -1076,11 +1103,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateHome }
               )}
 
               <form onSubmit={handleChangePasswordInSettings} className="space-y-4 pt-2">
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setShowSettingsPass(!showSettingsPass)}
+                    className="text-xs text-brand-green-700 hover:underline font-bold inline-flex items-center gap-1"
+                  >
+                    {showSettingsPass ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    <span>{showSettingsPass ? 'পাসওয়ার্ড লুকান' : 'পাসওয়ার্ড দেখুন'}</span>
+                  </button>
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label className="block text-xs font-bold text-gray-700 mb-1">বর্তমান পাসওয়ার্ড</label>
                     <input
-                      type="password"
+                      type={showSettingsPass ? 'text' : 'password'}
                       value={currentPassInput}
                       onChange={(e) => setCurrentPassInput(e.target.value)}
                       placeholder="বর্তমান পাসওয়ার্ড"
@@ -1090,7 +1127,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateHome }
                   <div>
                     <label className="block text-xs font-bold text-gray-700 mb-1">নতুন পাসওয়ার্ড</label>
                     <input
-                      type="password"
+                      type={showSettingsPass ? 'text' : 'password'}
                       value={newPassInput}
                       onChange={(e) => setNewPassInput(e.target.value)}
                       placeholder="নতুন পাসওয়ার্ড (কমপক্ষে ৪ অক্ষর)"
@@ -1100,7 +1137,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateHome }
                   <div>
                     <label className="block text-xs font-bold text-gray-700 mb-1">নতুন পাসওয়ার্ড নিশ্চিত করুন</label>
                     <input
-                      type="password"
+                      type={showSettingsPass ? 'text' : 'password'}
                       value={confirmPassInput}
                       onChange={(e) => setConfirmPassInput(e.target.value)}
                       placeholder="পুনরায় লিখুন"
