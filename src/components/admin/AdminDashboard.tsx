@@ -27,8 +27,8 @@ interface AdminDashboardProps {
   onNavigateHome: () => void;
 }
 
-const CURRENT_ADMIN_AUTH_VERSION = 'v2_LabibSadiya_revoked_all';
-const DEFAULT_ADMIN_PASSWORD = 'LabibSadiya';
+const CURRENT_ADMIN_AUTH_VERSION = 'v3_Mezumir_auth';
+const DEFAULT_ADMIN_PASSWORD = 'Mezumir';
 
 const getAdminPassword = (): string => {
   return localStorage.getItem('mezumir_admin_password') || DEFAULT_ADMIN_PASSWORD;
@@ -186,24 +186,24 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateHome }
 
   // Handle Reset to Default in Settings
   const handleResetToDefaultInSettings = () => {
-    if (window.confirm('আপনি কি নিশ্চিত যে পাসওয়ার্ড রিসেট করে ডিফল্ট পাসওয়ার্ড (LabibSadiya) তে ফিরিয়ে নিতে চান?')) {
+    if (window.confirm('আপনি কি নিশ্চিত যে পাসওয়ার্ড রিসেট করে ডিফল্ট পাসওয়ার্ড (Mezumir) তে ফিরিয়ে নিতে চান?')) {
       localStorage.removeItem('mezumir_admin_password');
-      setPassChangeSuccess('পাসওয়ার্ড রিসেট করে ডিফল্ট পাসওয়ার্ড (LabibSadiya) সেট করা হয়েছে!');
+      setPassChangeSuccess('পাসওয়ার্ড রিসেট করে ডিফল্ট পাসওয়ার্ড (Mezumir) সেট করা হয়েছে!');
       setPassChangeError('');
       setCurrentPassInput('');
       setNewPassInput('');
       setConfirmPassInput('');
-      showNotice('পাসওয়ার্ড ডিফল্ট (LabibSadiya) তে রিসেট করা হয়েছে!');
+      showNotice('পাসওয়ার্ড ডিফল্ট (Mezumir) তে রিসেট করা হয়েছে!');
     }
   };
 
   // Quick reset to default from login screen
   const handleQuickResetToDefault = () => {
-    if (window.confirm('আপনি কি অ্যাডমিন পাসওয়ার্ড রিসেট করে ডিফল্ট পাসওয়ার্ড (LabibSadiya) এ ফেরত নিতে চান?')) {
+    if (window.confirm('আপনি কি অ্যাডমিন পাসওয়ার্ড রিসেট করে ডিফল্ট পাসওয়ার্ড (Mezumir) এ ফেরত নিতে চান?')) {
       localStorage.removeItem('mezumir_admin_password');
-      setResetSuccess('পাসওয়ার্ড রিসেট সম্পন্ন হয়েছে! ডিফল্ট পাসওয়ার্ড: LabibSadiya');
+      setResetSuccess('পাসওয়ার্ড রিসেট সম্পন্ন হয়েছে! ডিফল্ট পাসওয়ার্ড: Mezumir');
       setResetError('');
-      setPinInput('LabibSadiya');
+      setPinInput('Mezumir');
       setTimeout(() => {
         setIsResetModalOpen(false);
         setResetSuccess('');
@@ -472,7 +472,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateHome }
               <div className="p-4 bg-stone-50 rounded-2xl border border-stone-200 space-y-2">
                 <div className="font-bold text-xs text-gray-800">পদ্ধতি ১: ডিফল্ট পাসওয়ার্ডে সরাসরি রিসেট</div>
                 <p className="text-[11px] text-gray-500">
-                  এটি পাসওয়ার্ড রিসেট করে ডিফল্ট পাসওয়ার্ড (<code className="bg-stone-200 px-1 py-0.5 rounded text-gray-800 font-mono">LabibSadiya</code>) সক্রিয় করবে।
+                  এটি পাসওয়ার্ড রিসেট করে ডিফল্ট পাসওয়ার্ড (<code className="bg-stone-200 px-1 py-0.5 rounded text-gray-800 font-mono">Mezumir</code>) সক্রিয় করবে।
                 </p>
                 <button
                   type="button"
